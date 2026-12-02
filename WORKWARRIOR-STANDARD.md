@@ -1,9 +1,10 @@
 # Workwarrior Technical Standard
 
-**Version:** 0.1.0  
+**Version:** 0.2  
 **Status:** Draft  
 **Maintainer:** Babb (ww@babb.tel)  
 **Repository:** https://github.com/babbworks/ww-standard  
+**Supersedes:** 0.1.0 (see `spec/versions/index.json`)
 
 ---
 
@@ -48,6 +49,9 @@ Workwarrior is a profile-based shell productivity system that wraps five open-so
 - **Browser UI** — a locally-served web interface (Python 3 stdlib only) with 15+ panels, real-time SSE updates, and a unified command input
 - **GitHub sync** — two complementary engines for pulling issues from 20+ services and bidirectional sync between individual tasks and GitHub issues
 - **Extensible service architecture** — new services are executable scripts in `services/<category>/`, discovered at runtime with no registration step
+- **Stream engine** — an append-only event log (`stream.log`) recording all time-binding operations; the system's clock. Capture → record → interpret, one direction (see §25).
+- **Install modes and instances (v0.2)** — one installation is an instance; presets `basic`, `direct`, `multi`, `hidden`, `isolated`, `hardened` control how `ww` is wired and whether a registry routes between instances (see §23).
+- **Design vision** — see `docs/design-vision.md` (adopted 2026-12-02, D-C6, as a direction document; the spec gains only a pointer to it).
 
 **Entry point:** `bin/ww` (main CLI dispatcher)  
 **Shell bootstrap:** `bin/ww-init.sh` (sourced by `.bashrc`/`.zshrc` at shell start)  
@@ -122,13 +126,13 @@ lib/                          Core bash libraries (sourced, not executed directl
   shell-integration.sh        Shell function injection, alias management, rc file writes
   logging.sh                  log_info/log_success/log_warning/log_error/log_step
   github-api.sh               GitHub REST API via gh CLI
-  github-sync-state.sh        Sync state persistence (JSON per task)
+  github-sync-state.sh        Sync state persistence (JSON in .task/github-sync/)
   sync-pull.sh                GitHub → TaskWarrior pull
   sync-push.sh                TaskWarrior → GitHub push
-  sync-bidirectional.sh       Orchestrates pull+push with conflict window
+  sync-bidirectional.sh       Orchestrates pull+push with conflict resolution
   sync-detector.sh            Change detection (task side + GitHub side)
   field-mapper.sh             Field mapping between TaskWarrior and GitHub formats
-  conflict-resolver.sh        Last-write-wins conflict resolution with configurable window
+  conflict-resolver.sh        Last-write-wins conflict resolution by timestamp
   annotation-sync.sh          TaskWarrior annotations ↔ GitHub comments sync
   sync-permissions.sh         Per-UDA sync permission tokens
   config-loader.sh            Profile config loading (jrnl.yaml, ledgers.yaml, bugwarrior)
@@ -309,12 +313,29 @@ profiles/<name>/
   ledgers/             Hledger ledger files
   jrnl.yaml            Journal name → file path mapping
   ledgers.yaml         Ledger name → file path mapping
-  .config/             Per-profile service configs
+  .config/             Per-profile service configs — on first use
     bugwarrior/        Bugwarrior config (bugwarriorrc or bugwarrior.toml)
     taskcheck/         Taskcheck config
-  services/            Per-profile service overrides (shadow global services)
-  ai.yaml              Per-profile AI mode override (optional)
+  services/            Per-profile service overrides (shadow global services) — on first use
+  actors.yaml          Per-profile actor overlay (optional) — on first use
+  ai.yaml              Per-profile AI mode override (optional) — on first use
 ```
+
+Creation (`ww profile create`) makes the data directories (`.task/hooks`,
+`.timewarrior`, `journals`, `ledgers`), writes `.taskrc` (from the shipped
+default, or copied from an existing profile if you choose), writes the
+journal and ledger mappings, and installs the TimeWarrior hook. The entries
+marked "on first use" do not exist until something needs them. Creation is
+interactive: it offers to copy `.taskrc`, `jrnl.yaml`, and the ledger
+accounts from an existing profile.
+
+### Activation
+
+Activation sets five environment variables (`WARRIOR_PROFILE`,
+`WORKWARRIOR_BASE`, `TASKRC`, `TASKDATA`, `TIMEWARRIORDB`); every tool
+reads them. Nothing in the system hardcodes paths. A lib function or
+service that builds a path by concatenating `~/ww/profiles/<name>/...` is
+a bug — it must use `$WORKWARRIOR_BASE`.
 
 ### Lifecycle
 
@@ -355,11 +376,18 @@ ww group remove <group> <profile>         # Remove profile from group
 
 Groups enable batch operations: `ww export --group work` exports all profiles in the `work` group.
 
+Groups are instance-level, defined in `config/groups.yaml`
+(`$WW_BASE/config/groups.yaml`), not per-profile.
+
 ### Backup/Restore Policy
 
 Profile backup creates a `.tar.gz` archive of the entire profile directory. The archive is self-contained — `ww profile import <archive>` reconstructs the profile including all data, config, and resource mappings.
 
 Safety backups are created automatically before `profile delete` and `ww remove`. The backup path is displayed on screen before deletion proceeds.
+
+### The limits of isolation
+
+Tasks, time, journals, and ledgers are fully isolated per profile. Three things are shared across profiles, by design: (1) the stream clock — `stream.log` is one log per installation, shared by every profile, each event carrying its profile in `ctx.prof` (see §25); (2) the instance registries — `config/actors.yaml`, `config/units.yaml`, `config/groups.yaml`, and the compiled heuristic rules live at the instance level, with per-profile overlays where stated; (3) cross-profile reads — the warrior/community service reads across profiles deliberately. The profile is the unit of *data* isolation, not the unit of everything.
 
 ---
 
@@ -397,14 +425,7 @@ Sourced by the user's `.bashrc` or `.zshrc` at shell start. Responsibilities:
 
 ### bin/ww
 
-The main entry point for all `ww` commands. Approximately 709 lines. Responsibilities:
-
-1. Sources all `lib/*.sh` files
-2. Checks profile active state (or allow-listed command flag)
-3. Parses first argument as the service category
-4. Discovers service script: checks `$WORKWARRIOR_BASE/services/<category>/` first, then `services/<category>/`
-5. Validates known subcommands at the routing level for security-sensitive services
-6. Executes the service with remaining arguments
+The main entry point for all `ww` commands. Responsibilities: (1) sources all `lib/*.sh` files; (2) checks profile active state (or allow-listed command flag); (3) parses the first argument as the service category; (4) discovers the service script, checking `$WORKWARRIOR_BASE/services/<category>/` first, then `services/<category>/`; (5) validates known subcommands at the routing level for security-sensitive services; (6) executes the service with the remaining arguments. No line count is stated for `bin/ww` in this standard: counts rot, and the dispatcher has grown past every count the standard has previously stated.
 
 ### Service Discovery
 
@@ -886,13 +907,15 @@ Injected UDAs on created tasks: `githubissue`, `githuburl`, `githubrepo`, `githu
 Two-way sync between individual TaskWarrior tasks and GitHub issues.
 
 ```bash
-ww issues enable <task_id> <issue_num> <org/repo>    # Link task to issue
-ww issues disable <task_id>                          # Unlink
-ww issues sync                                        # Two-way sync all linked tasks
-ww issues push                                        # Push local changes to GitHub only
-ww issues pull                                        # Pull GitHub changes only
-ww issues status                                      # Show sync state for all linked tasks
+ww issues enable-sync <task_id> <issue_num> <org/repo>  # Link task to issue
+ww issues disable-sync <task_id>                        # Unlink
+ww issues sync                                          # Two-way sync all linked tasks
+ww issues push                                          # Push local changes to GitHub only
+ww issues pull                                          # Pull GitHub changes only
+ww issues status                                        # Show sync state for all linked tasks
 ```
+
+`enable` is the alias of `enable-sync`; `disable` is the alias of `disable-sync`.
 
 ### Field Mapping
 
@@ -904,7 +927,7 @@ ww issues status                                      # Show sync state for all 
 | `status` | state (pending/started → OPEN, completed/deleted → CLOSED) |
 | `priority` | labels (H → priority:high, M → priority:medium, L → priority:low) |
 | `tags` | labels (system tags excluded) |
-| `annotations` | comments (with `[tw]` prefix to prevent loop) |
+| `annotations` | comments (with the prefixes in the Annotation/Comment Sync paragraph below) |
 
 **Pull-only (GitHub → TaskWarrior):**
 
@@ -918,6 +941,10 @@ ww issues status                                      # Show sync state for all 
 | `closedAt` | `end` (if status → completed) |
 | `updatedAt` | `modified` |
 
+### Sync State and Config
+
+Sync state is per-profile, in `$WORKWARRIOR_BASE/.task/github-sync/state.json` (one file, not per-task, not in `.config/ww-sync/`). Config is per-profile in `$WORKWARRIOR_BASE/.config/github-sync/config.sh` (template: `$WW_BASE/resources/config-files/github-sync-config.sh`). Logs are `$WORKWARRIOR_BASE/.task/github-sync/sync.log` and `errors.log` (rotate at 10 MB by default).
+
 ### Sync Engine Files
 
 All 10 files classified HIGH FRAGILITY. Changes require extended risk brief.
@@ -925,23 +952,19 @@ All 10 files classified HIGH FRAGILITY. Changes require extended risk brief.
 | File | Role |
 |------|------|
 | `lib/github-api.sh` | GitHub REST API via gh CLI: get/update/label/comment |
-| `lib/github-sync-state.sh` | Sync state persistence — JSON per task in `.config/ww-sync/` |
+| `lib/github-sync-state.sh` | Sync state persistence — JSON in `.task/github-sync/` |
 | `lib/sync-detector.sh` | Change detection — compares current state to last sync state |
 | `lib/sync-pull.sh` | GitHub → TaskWarrior pull with orphan detection |
 | `lib/sync-push.sh` | TaskWarrior → GitHub push with label management |
-| `lib/sync-bidirectional.sh` | Orchestrates pull+push with conflict window management |
+| `lib/sync-bidirectional.sh` | Orchestrates pull+push |
 | `lib/field-mapper.sh` | Field mapping between TW and GitHub formats |
-| `lib/conflict-resolver.sh` | Last-write-wins with configurable window |
+| `lib/conflict-resolver.sh` | Last-write-wins by timestamp (see Conflict Resolution) |
 | `lib/annotation-sync.sh` | TW annotations ↔ GitHub comments |
 | `services/custom/github-sync.sh` | Service entry point and CLI dispatch |
 
 ### Conflict Resolution
 
-Last-write-wins with a configurable conflict window (default: 60 seconds).
-
-If both sides changed within the conflict window, the sync reports the conflict rather than silently overwriting. The conflict is surfaced in `ww issues status` with both values and timestamps.
-
-Outside the conflict window: the more recently modified side wins.
+Last-write-wins by timestamp comparison (`lib/conflict-resolver.sh`). The more recently modified side wins and the losing side is overwritten; there is no merge of field-level changes. On exactly equal timestamps GitHub wins the tiebreak. Resolutions are logged to the error log. There is no conflict window in the implementation: no window constant, no window comparison, and no reporting of in-window conflicts. If a window is wanted, it is a code change, not a documentation change (see D-C7 in the enrichment decisions log).
 
 ### Orphan Detection
 
@@ -949,7 +972,7 @@ If a linked GitHub issue is deleted, `sync_pull_issue()` receives `[not-found]` 
 
 ### Annotation/Comment Sync
 
-TaskWarrior annotations are pushed as GitHub comments prefixed with `[tw] `. GitHub comments prefixed with `[tw] ` are skipped on pull (preventing sync loops). Non-prefixed GitHub comments are pulled as TaskWarrior annotations prefixed with `[github] `.
+TaskWarrior annotations are pushed as GitHub comments prefixed `[TaskWarrior] ` (the default `GITHUB_ANNOTATION_PREFIX`, set in the sync config; `lib/field-mapper.sh: add_taskwarrior_prefix`). GitHub comments carrying that prefix are skipped on pull, preventing sync loops. Other GitHub comments are pulled as TaskWarrior annotations prefixed `[GitHub @username] ` (`add_github_prefix`). There is no `[tw]` prefix anywhere in the sync code.
 
 ### Oracle Token Pattern
 
@@ -1325,6 +1348,61 @@ ww profile create work
 p-work
 ```
 
+#### Install modes (v0.2)
+
+One installation of Workwarrior is an **instance**: one path, its own
+profiles. A profile lives inside an instance (see §5). v0.2 adds optional
+multi-instance orchestration around the default single-install path, keeping
+`ww` as the stable control plane.
+
+| Preset | `ww` wiring | Registry | Use when |
+|---|---|---|---|
+| `basic` (default) | Shell block + companion activation function (no launcher, no dispatcher) | no | Simplest setup, single install |
+| `direct` | Launcher at `~/.local/bin/ww` + activation function | no | Explicit binary, no dispatcher overhead |
+| `multi` | Bootstrap dispatcher | yes | Multiple installs, instance routing |
+| `hidden` | Bootstrap dispatcher | yes | Secondary install, excluded from default listing |
+| `isolated` | Launcher at `~/.local/bin/ww` + activation function | no | Install now, register manually later |
+| `hardened` | Bootstrap dispatcher | yes | Multi, plus mandatory security unlock |
+
+The preset named `plain` in the v0.2 release notes was renamed to `basic`
+in the installer, which still accepts `plain` with a warning. Choose once
+at install time; reinstall with `--force` to change it.
+`--cmd <name>` installs under a custom launcher name. Supported shells are
+bash and zsh; fish and Windows-native workflows are not v0.2 targets.
+
+**Registry and states.** Registered instances are JSON manifests in
+`~/.config/ww/registry/*.json` (id, install path, visibility, preset,
+`lock_required`). `~/.config/ww/last-instance` holds the last-used instance;
+`~/.config/ww/runtime.conf` holds the runtime policy. States:
+`visible-registered` (listed by default), `hidden-registered` (excluded
+from default listing; `ww instance list --all` to see), and
+`unregistered-isolated` (install exists, no registry entry).
+
+**Bootstrap resolution** (multi/hardened mode): `WW_ACTIVE_INSTANCE`, then
+explicit `WW_BASE`, then `last-instance` if `resume_last=on`, then the
+default install fallback. Hidden last-instance restore requires
+`allow_hidden_last=on` (`ww config set resume-last|allow-hidden-last
+on|off`; `ww config show`).
+
+**Security.** Lock policy is per-instance (`lock_required`: `true` for
+hardened installs). Non-hardened instances bypass unlock; hardened
+instances enforce it (`ww security status|set-backend|set-secret`,
+`ww unlock <instance>`, `ww security lock <instance>`). Backends: macOS
+Keychain; Linux libsecret preferred, `pass` fallback, `keyctl` session-token
+cache.
+
+**Selection and aliases.** `ww use <instance>` prints shell exports for
+activation; `ww use <instance> <cmd>` executes in that instance. A bare
+`ww <instance>` attempts instance lookup and unlock when the word is not a
+normal subcommand. `ww instance aliases sync|clear` generates bare aliases
+from visible registry entries (opt-in).
+
+**Migration.** Installing over an older Workwarrior detects legacy managed
+shell blocks, writes backups (`*.ww-migrate.<timestamp>`), removes the old
+blocks, and applies the new mode wiring. Rollback is manual: restore the
+backup rc file, remove new bootstrap/launcher lines if needed, re-run
+install with the desired preset.
+
 ### What Ships
 
 - `dev/` now ships with install (SHIP-001) — includes task board, tests, specs, schemas, and dev scripts
@@ -1368,92 +1446,90 @@ MCP install requires `uv` (Python package manager). Auto-installed on macOS via 
 
 ## 25. Stream Engine
 
-### Overview
+The stream engine is an append-only event log recording all time-binding
+operations. It implements **capture → record → interpret** — one direction,
+never backwards. Raw events are immutable once written; interpretation
+happens downstream via lenses and derived journals.
 
-The stream engine is an append-only event log that records all time-binding operations. It implements the principle: **capture → record → interpret** — one direction, never backwards. Raw events are immutable once written; interpretation happens downstream via lenses and derived journals.
+**The log.** One log per installation, shared by every profile:
+`$WW_BASE/stream/stream.log`. Each event carries its profile in `ctx.prof`.
+One event is one line, five fields, frozen:
 
-### Event Log
-
-All stream events are appended to `stream.log` (per-profile, never edited in place):
-
-```
-<ts> <op> <action> <object> <ctx-json>
-```
-
-| Field | Description |
-|-------|-------------|
-| `ts` | ISO-8601 timestamp (UTC) |
-| `op` | Operation code (single character) |
-| `action` | Verb within the operation |
-| `object` | Target entity (task UUID, project name, actor ID) |
-| `ctx-json` | Context payload as inline JSON |
-
-### Operations
-
-| Code | Name | Description |
-|------|------|-------------|
-| `B` | Binding (punch) | Time binding — start/stop of work intervals |
-| `S` | Schema | Structural changes (project creation, actor registration) |
-| `T` | Annotation | Notes, comments, metadata attached to objects |
-| `F` | State | State transitions (status changes, priority shifts) |
-| `D` | Signal | External signals (webhooks, notifications, triggers) |
-
-### Punch Verbs
-
-```bash
-ww stream punch start <project> [--actor <id>]   # Clock in — appends B start event
-ww stream punch stop [--actor <id>]               # Clock out — appends B stop event
+```text
+<unix_ts> <OP> <action> <object> <ctx_json>
 ```
 
-Punches record who is working on what. Each punch is a single append to `stream.log`. No edits, no deletions.
-
-### Board
-
-```bash
-ww stream board        # Show who/what is currently IN (active punches without matching stop)
+```text
+1752300142 B start lathe-01 {"actor":"human:op-03","proj":"line-a"}
 ```
 
-The board reads `stream.log` from tail, finds all open B-start events without a corresponding B-stop. Output: actor, project, duration-so-far.
+`unix_ts` is integer seconds; the log is sorted by it. `OP` is one
+character (see below). `action` is a verb with no spaces (`start`, `stop`,
+`add`, `done`, `delete`, `modify`, `write`, `post`, `track`, `fail`,
+`reset`, `schema`). `object` is what was acted upon. `ctx_json` is a JSON
+object and the only extension point: new dimensions go in `ctx`, never as
+a positional field. Readers must tolerate unknown `ctx` keys.
 
-### Reconciliation
+The log has no header. The schema version is an ordinary `S` event:
+`<ts> S schema v1 {"schema":"v1","prev":"v0"}`. A log with no `S schema`
+event is v0. v1 is a strict superset of v0; no migration of existing logs
+is required or permitted. v1 adds two `ctx` keys: `actor` and `reconciled`.
 
-```bash
-ww stream reconcile    # Detect and report anomalies (orphan starts, overlapping intervals)
-```
+**Op codes** (named for the lineage: Bundy, Dey, Hollerith):
 
-Reconciliation scans the full log for structural integrity: unpaired starts, overlapping intervals for the same actor, gaps exceeding threshold. Reports only — never mutates the log.
+| OP | Domain | Meaning |
+|---|---|---|
+| `T` | Task | TaskWarrior lifecycle |
+| `B` | Bundy | Punch — interval start/stop. The clock. |
+| `F` | Frick | State transition |
+| `D` | Dey | Behavioural signal |
+| `H` | Hollerith | Positional/encoded record (legacy header; excluded from lenses) |
+| `S` | System | Stream's own lifecycle (`reset`, `schema`; excluded from lenses) |
+| `A` | Annotation | Free-text attachment |
 
-### Ingest and Dedup
+Unknown op codes must be skipped, not rejected.
 
-```bash
-ww stream ingest --source timew    # Import TimeWarrior intervals as B events
-```
+**Actor and object.** v1 adds `ctx.actor`: identity and object are a pair.
+Actor IDs are `<kind>:<local-id>`, kind one of `human`, `agent`,
+`machine`, resolved against the actor registry. Rule: **actors punch;
+objects get punched onto.** A machine an operator works is an object; a
+machine running unattended is an actor. The same machine may appear in
+either slot in different events.
 
-Ingest reads from an external source, converts to stream events, and appends only events not already present (deduplication by timestamp + actor + project). Idempotent — safe to run repeatedly.
+**Capture.** `ww stream punch in|out --actor <kind>:<local-id> --object
+<obj> [--proj P] [--tags ...] [--at <time>] [--reason ...]` (reason only
+on punch out; actor required, registry-checked). The TimeWarrior hook
+(`services/stream/hooks/timew-stream-hook.sh`) is a sourced helper called
+from the `timew()` shell wrapper — every `timew start`/`stop` emits a `B`
+event in real time, failing soft. Task hooks (`ww stream hooks install`)
+feed task lifecycle events the same way. Ingest backfills from the tools'
+own data: `ww stream ingest [--source tasks|timew|jrnl|ledger|all]
+[--from <date>]`; adapters in `services/stream/lib/adapters.sh`;
+deduplication on `ts + op + action + object` (`ctx` is not in the key);
+appended in timestamp order; idempotent.
 
-### TimeWarrior Hook
+**Record.** The log is never edited in place. Corrections are entries:
+a punch-out that never happened is closed by appending a `B stop` carrying
+`ctx.reconciled` (`by` actor, required; `at` timestamp; `reason`, required).
+Nothing may auto-close a punch silently — closure is an act, attributable
+to an actor. `ww stream reconcile --stale <seconds> --reason <text>
+[--at <time>] [--confirm]` is a dry run without `--confirm`; with it, it
+appends the closing events. The one destructive operation is `ww stream
+reset --confirm`, which truncates `stream.log` (recording an `S reset`
+event first, then clearing it with the log).
 
-The hook at `services/stream/hooks/` implements the **live card reader pattern**: every `timew start` and `timew stop` in the active profile emits a corresponding B event to `stream.log` in real-time. No polling, no batch sync — events flow as they happen.
-
-### Lenses
-
-Lenses are read-only interpreters that project the raw event log into useful views:
-
-| Lens | Purpose |
-|------|---------|
-| `board.sh` | Current state — who is IN, on what |
-| `pacioli.sh` | Double-entry time postings (feeds ledger) |
-| `cooper.sh` | Narrative view — human-readable activity log |
-
-Lenses live in `services/stream/lenses/`. They read `stream.log`, they never write to it.
-
-### Design Principle
-
-```
-capture → record → interpret
-```
-
-Events flow in one direction. The log is the source of truth. Lenses and derived journals are downstream projections that can be regenerated at any time from the log. Nothing flows backwards — interpretation never mutates the record.
+**Interpret.** Lenses are read-only interpreters in
+`services/stream/lenses/`; they read `stream.log` and never write to it.
+`S` and `H` events are excluded from lens input. The nine lenses: `board`
+(who is IN), `bundy` (interval accumulation + ASCII timeline),
+`burroughs` (raw chronological log), `frick` (state transitions),
+`felt` (activity density), `dey` (behavioural signal),
+`hollerith` (time-bucket × object matrix), `pacioli` (running balance per
+object), `cooper` (polar projection of the Dey signal). `ww stream view
+[--lens NAME] [--format text|json]`; `ww stream replay` adds `--from` /
+`--to`; `ww stream sessions [--gap SECS]` (default 300) detects session
+boundaries. The board (`ww stream board`) is the board lens with actor,
+project, staleness, and format filters.
 
 ---
 
@@ -1499,7 +1575,7 @@ actors:
     weight: 0.0
 ```
 
-Managed exclusively by `lib/actor-registry.sh`. Actors are the subjects who bind time and accumulate attention.
+Managed exclusively by `lib/actor-registry.sh`. Actors are the subjects who bind time and accumulate attention. A profile may carry an overlay at `profiles/<name>/actors.yaml` that overrides weights for that profile. The attention queue reads the profile overlay first and falls back to the instance file (weight 1.0 for all active actors).
 
 ### Punch Posting Shape
 
@@ -1528,7 +1604,7 @@ ww stream reconcile    # Verify stream integrity
 ww ledger attention    # Weighted valuation — ranked list of where attention is going
 ```
 
-The attention queue reads the derived journal, weights each project by actor weight and hours invested, and produces a ranked list. This answers: "Where is attention actually going?" — not where you think it's going, but where the ledger proves it went.
+The attention queue answers "which machines need attention now?" and "which task next?" as the same query. The mechanism (`services/stream/attention.py`): read actor weights (profile overlay, then instance file), generate `P` price directives into a temporary weights journal, and run `hledger balance -X att -S` against the combined data. The coefficients are data, not code — dated, diffable, inspectable. A mode *is* a price table: the same records under different coefficients produce different priority orders.
 
 ### Auto-Rules
 
@@ -1548,4 +1624,4 @@ If the output of an auto-rule (or any print/report command with `--auto`) is pip
 
 ---
 
-*Workwarrior Technical Standard v0.1.0 — Babb — ww@babb.tel*
+*Workwarrior Technical Standard v0.2 — Babb — ww@babb.tel*
