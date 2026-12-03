@@ -7,10 +7,10 @@
         "quote": "Workwarrior is a profile-based shell productivity system that wraps five open-source tools — TaskWarrior, TimeWarrior, JRNL, Hledger, and Bugwarrior — into a single unified command surface.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "why-workwarrior",
       "part": "genesis",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
@@ -24,10 +24,10 @@
       "basis": {
         "owner": true
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "architecture-and-libraries",
       "part": "fundamentals",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md"
@@ -40,10 +40,10 @@
       "basis": {
         "owner": true
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "where-things-live",
       "part": "fundamentals",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md"
@@ -57,10 +57,10 @@
         "quote": "`ww deps install` is the canonical install path.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "profiles-and-installation",
       "part": "fundamentals",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
@@ -76,10 +76,10 @@
         "quote": "The main entry point for all `ww` commands.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "the-command-line",
       "part": "fundamentals",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
@@ -94,10 +94,10 @@
         "quote": "Formal cause (architectural principle): **Composable Local Service Architecture**.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "services-and-extensions",
       "part": "elements",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
@@ -112,10 +112,10 @@
         "quote": "Double-entry bookkeeping is a conservation law for ANY measurable quantity — not just money.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "stream-and-ledger",
       "part": "elements",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
@@ -130,10 +130,10 @@
         "quote": "**Bugwarrior** — one-way pull from 20+ services into TaskWarrior.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "github-sync",
       "part": "elements",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
@@ -148,10 +148,10 @@
         "quote": "`ww browser` starts a locally-served web interface on `http://localhost:7777`. No npm, no build step, no cloud, no accounts. Python 3 stdlib only.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "interfaces-and-intelligence",
       "part": "elements",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
@@ -166,10 +166,10 @@
         "quote": "Weapons are service-level tools that manipulate profile data in special ways — creating, slicing, and packaging tasks.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "the-task-layer",
       "part": "elements",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md"
@@ -183,10 +183,10 @@
         "quote": "Every script in the project must follow these rules. Violations are Gate B failures.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "keeping-it-honest",
       "part": "critical",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md"
@@ -199,10 +199,10 @@
       "basis": {
         "owner": true
       },
-      "commit": "ef32a21",
+      "commit": "4533c3b",
       "id": "open-directions",
       "part": "open",
-      "published": false,
+      "published": true,
       "reviewed": "",
       "sources": [
         "WORKWARRIOR-STANDARD.md"
