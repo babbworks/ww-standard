@@ -5,10 +5,12 @@ for the stream pipeline, see the [Stream pipeline overview](stream-pipeline.md).
 The stream service was added to the directory map below (D-C8, 2026-12-02).
 Five links in the related-pages section pointed to reference pages that do not
 exist anywhere (browser, ctrl, compile-heuristics, gun, sword); the links were
-dropped rather than kept as dead ends (D-C8, 2026-12-02) — the pages are listed
-in the directory map as implementation paths, and the reference pages remain
-to be written. All other links were retargeted to `reference/` when this page
-was staged for ww-standard.*
+dropped rather than kept as dead ends (D-C8, 2026-12-02). The five pages have
+since been written (2026-12-02, `reference/services/browser.md`,
+`reference/services/ctrl.md`, `reference/scripts/compile-heuristics.md`,
+`reference/weapons/gun.md`, `reference/weapons/sword.md`); the links were not
+restored — see the pages themselves. All other links were retargeted to
+`reference/` when this page was staged for ww-standard.*
 
 **Install path:** `~/ww`
 **Entry point:** `bin/ww` (2686 lines) — routes all `ww` commands to services and lib functions
