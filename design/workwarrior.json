@@ -1,0 +1,251 @@
+{
+  "current": "v0.2",
+  "repo": "https://github.com/babbworks/ww-standard",
+  "sections": [
+    {
+      "basis": {
+        "quote": "Workwarrior is a profile-based shell productivity system that wraps five open-source tools — TaskWarrior, TimeWarrior, JRNL, Hledger, and Bugwarrior — into a single unified command surface.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "why-workwarrior",
+      "part": "genesis",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md",
+        "docs/design-vision.md"
+      ],
+      "state": null,
+      "title": "Why Workwarrior: one record, many readings",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "owner": true
+      },
+      "commit": "ef32a21",
+      "id": "architecture-and-libraries",
+      "part": "fundamentals",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md"
+      ],
+      "state": null,
+      "title": "Architecture and libraries: the mode split and the shared substrate",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "owner": true
+      },
+      "commit": "ef32a21",
+      "id": "where-things-live",
+      "part": "fundamentals",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md"
+      ],
+      "state": null,
+      "title": "Where things live: directories and environment",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "`ww deps install` is the canonical install path.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "profiles-and-installation",
+      "part": "fundamentals",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md",
+        "overviews/profile-model.md",
+        "overviews/install-modes.md"
+      ],
+      "state": null,
+      "title": "Profiles and installation: from a bare machine to a working ww",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "The main entry point for all `ww` commands.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "the-command-line",
+      "part": "fundamentals",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md",
+        "guides/starting/commands.md"
+      ],
+      "state": null,
+      "title": "The command line: one dispatcher, every service",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "Formal cause (architectural principle): **Composable Local Service Architecture**.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "services-and-extensions",
+      "part": "elements",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md",
+        "overviews/technical-overview.md"
+      ],
+      "state": null,
+      "title": "Services and extensions: composable local services",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "Double-entry bookkeeping is a conservation law for ANY measurable quantity — not just money.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "stream-and-ledger",
+      "part": "elements",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md",
+        "overviews/stream-pipeline.md"
+      ],
+      "state": null,
+      "title": "Stream and ledger: the record and the accounts",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "**Bugwarrior** — one-way pull from 20+ services into TaskWarrior.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "github-sync",
+      "part": "elements",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md",
+        "overviews/github-sync.md"
+      ],
+      "state": null,
+      "title": "GitHub sync: two engines, one task list",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "`ww browser` starts a locally-served web interface on `http://localhost:7777`. No npm, no build step, no cloud, no accounts. Python 3 stdlib only.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "interfaces-and-intelligence",
+      "part": "elements",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md",
+        "overviews/technical-overview.md"
+      ],
+      "state": null,
+      "title": "Interfaces and intelligence: browser, heuristics, AI",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "Weapons are service-level tools that manipulate profile data in special ways — creating, slicing, and packaging tasks.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "the-task-layer",
+      "part": "elements",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md"
+      ],
+      "state": null,
+      "title": "The task layer: weapons, UDAs, questions, export",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "quote": "Every script in the project must follow these rules. Violations are Gate B failures.",
+        "source": "WORKWARRIOR-STANDARD.md"
+      },
+      "commit": "ef32a21",
+      "id": "keeping-it-honest",
+      "part": "critical",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md"
+      ],
+      "state": null,
+      "title": "Keeping it honest: fragility, standards, tests, dependencies",
+      "version": "v0.2"
+    },
+    {
+      "basis": {
+        "owner": true
+      },
+      "commit": "ef32a21",
+      "id": "open-directions",
+      "part": "open",
+      "published": false,
+      "reviewed": "",
+      "sources": [
+        "WORKWARRIOR-STANDARD.md"
+      ],
+      "state": "open",
+      "title": "Open directions",
+      "version": null
+    }
+  ],
+  "versions": [
+    {
+      "documents": [
+        {
+          "path": "WORKWARRIOR-STANDARD.md",
+          "role": "critical"
+        },
+        {
+          "path": "docs/design-vision.md",
+          "role": "critical"
+        },
+        {
+          "path": "overviews/stream-pipeline.md",
+          "role": "supporting"
+        },
+        {
+          "path": "overviews/profile-model.md",
+          "role": "supporting"
+        },
+        {
+          "path": "overviews/install-modes.md",
+          "role": "supporting"
+        },
+        {
+          "path": "overviews/github-sync.md",
+          "role": "supporting"
+        },
+        {
+          "path": "overviews/technical-overview.md",
+          "role": "supporting"
+        }
+      ],
+      "id": "v0.2",
+      "label": "v0.2"
+    }
+  ]
+}
