@@ -130,18 +130,24 @@
         "quote": "**Bugwarrior** — one-way pull from 20+ services into TaskWarrior.",
         "source": "WORKWARRIOR-STANDARD.md"
       },
-      "commit": "4533c3b",
+      "commit": "865b2de",
       "id": "github-sync",
       "part": "elements",
       "published": true,
-      "reviewed": "",
+      "reviewed": "2026-12-05",
       "sources": [
         "WORKWARRIOR-STANDARD.md",
         "overviews/github-sync.md"
       ],
       "state": null,
       "title": "GitHub sync: two engines, one task list",
-      "version": "v0.2"
+      "version": "v0.2",
+      "changes": [
+        {
+          "date": "2026-12-05",
+          "note": "Clarify import and sync routing, conflict behavior, and partial-failure safeguards."
+        }
+      ]
     },
     {
       "basis": {
@@ -199,17 +205,23 @@
       "basis": {
         "owner": true
       },
-      "commit": "4533c3b",
+      "commit": "865b2de",
       "id": "open-directions",
       "part": "open",
       "published": true,
-      "reviewed": "",
+      "reviewed": "2026-12-05",
       "sources": [
         "WORKWARRIOR-STANDARD.md"
       ],
       "state": "open",
       "title": "Open directions",
-      "version": null
+      "version": null,
+      "changes": [
+        {
+          "date": "2026-12-05",
+          "note": "Revisit the conflict-window question and identify remaining recovery design work."
+        }
+      ]
     }
   ],
   "versions": [

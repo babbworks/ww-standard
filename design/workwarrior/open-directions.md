@@ -12,10 +12,10 @@ The seven cover the stream, the profile model, and sync. Three are about the str
 
 ### The Issues revisit
 
-The conflict-window decision is provisional. The v0.2 standard states the timestamp rule only, because a repo-wide search found no window logic anywhere in the implementation — and the decision that follows, D-C7, is a doc fix, marked for revisit when the Issues work is addressed.
+The Issues hardening work retains timestamp-based last-write-wins; it does not add a conflict window. Unsupported conflict strategies are rejected. The D-C7 documentation correction therefore continues to describe the implementation; a window would require a separate code and design change.
 {: #issues-revisit data-kind="logic" data-name="Issues revisit" data-from="carried-questions"}
 
-If the Issues work adds a window, the decision flips from doc fix to code fix, and §14 of the standard and the GitHub sync overview change with it. Until then, the window is a claim in an old docs page, not a behaviour. The revisit is not a standing invitation to re-argue the search: the search was repo-wide and found nothing. It is a trigger — when the Issues work lands, re-verify §14 and the overview against it, and record whether D-C7 stands or flips.
+The remaining design questions include field ownership across import and sync, and a durable record for reviewing partial effects. Keeping a comparison baseline after failure does not undo a remote write that already succeeded.
 
 ### Reference pages that do not exist
 
@@ -78,7 +78,7 @@ Deletion of a linked issue logs a warning and skips; the operator cleans up with
 #### Will the conflict window come back as code?
 {: #will-the-conflict-window-come-back-as-code data-state="open" data-from="issues-revisit"}
 
-The window is absent from the implementation and the doc fix stands — until the Issues work is addressed. When it is, §14 and the GitHub sync overview must be re-verified against whatever that work contains. If a window appears, D-C7 flips from doc fix to code fix and the standard gains a window it currently refuses to describe. If it does not, the revisit closes and the timestamp rule stands as the whole story.
+The Issues hardening work does not add a window. Whether to introduce one remains a future design and implementation question; the current resolver chooses one whole direction by timestamp.
 
 #### What covers the five missing reference pages?
 {: #what-covers-the-five-missing-reference-pages data-state="open" data-from="missing-pages"}
