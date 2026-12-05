@@ -1,5 +1,11 @@
 # GitHub sync
 
+> **Implementation update:** Workwarrior's Issues hardening changes the
+> routing, field mapping and failure safeguards described below. See the
+> [Design section](../design/workwarrior/github-sync.md) for the updated
+> account; this historical overview describes the earlier implementation and
+> remains to be reconciled in full.
+
 **Kind:** overview. **Describes:** the implementation — `babbworks/workwarrior`
 (master `25f67ed`, 2026-11-24) — and the standard's account of it
 (`WORKWARRIOR-STANDARD.md` v0.1.0, Draft, §10/§16 as cited). **Home:**

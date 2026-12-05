@@ -1,6 +1,6 @@
 ---
 ---
-Workwarrior syncs tasks with GitHub through two engines that do different jobs: one pulls issues in from many services, the other keeps individual tasks and issues in step both ways. Nothing syncs until you link a task to an issue. This section is the two engines, what moves between them, and how conflicts are settled. It matters because sync is the one place where local data meets someone else's server, and the failure modes are silent overwrites.
+Workwarrior connects external issues to tasks in two ways: Bugwarrior imports issues into the active profile, and a separate GitHub sync links individual tasks and issues in both directions. Import does not create a two-way link. This section explains what moves, how conflicts are settled, and what happens when a sync fails.
 {: .plain}
 
 ### Two engines, not one
@@ -13,11 +13,11 @@ Workwarrior ships two GitHub sync engines. They are complementary and run simult
 | **Bugwarrior** | One-way pull | Issues from 20+ services (GitHub, GitLab, Jira, Trello, …) into TaskWarrior | `ww issues custom` to configure, `i pull` to pull |
 | **ww github-sync** | Two-way | Individual linked tasks ↔ GitHub issues | `ww issues enable-sync` to link, `i sync` to sync |
 
-Bugwarrior stamps the tasks it creates with `[github]` UDAs (`githubissue`, `githuburl`, `githubrepo`, `githubauthor`). Github-sync manages its own state file separately, per profile. The two engines do not interfere. The usual combined workflow is: configure Bugwarrior, pull all open issues as tasks, then link the tasks you are actively working with `enable-sync`, and keep them current with `i sync` while `i pull` refreshes the rest.
+Bugwarrior and GitHub sync use profile-scoped configuration and data. An import is one-way; a two-way relationship is a separate, explicit choice. Overlapping mappings require care: shared fields do not by themselves establish ownership or make the two operations transactional.
 
 ### Linking
 
-Sync is opt-in per task. Nothing syncs until it is linked.
+Two-way GitHub sync is opt-in per task. Bugwarrior import is configured and run separately.
 {: #link data-kind="definition" data-name="Link" data-from="engine"}
 
 ```bash
@@ -31,11 +31,11 @@ Three directions once linked:
 ```bash
 ww issues sync [<task-id>]       # Two-way: push and pull (also: i sync)
 ww issues push [<task-id>]       # TaskWarrior → GitHub only
-ww issues pull [<task-id>]       # GitHub → TaskWarrior only
+ww issues pull                   # Bugwarrior import into the active profile
 ww issues status                 # Sync state for all linked tasks
 ```
 
-With no task id, push, pull, and sync act on all linked tasks. `enable` is the alias of `enable-sync`; `disable` is the alias of `disable-sync`. The sync guide's quick start uses a bare `github-sync enable` command; no such command exists — the real forms are `ww issues enable-sync` and `i enable-sync`, verified in `bin/ww` and `lib/shell-integration.sh`.
+With no task id, push and sync act on linked tasks; `ww issues pull` invokes Bugwarrior. `enable` is the alias of `enable-sync`; `disable` is the alias of `disable-sync`.
 
 ### What syncs
 
@@ -58,7 +58,13 @@ Last-write-wins, by timestamp comparison (`lib/conflict-resolver.sh`): the more 
 
 The docs page states there is a configurable 60-second conflict window inside which a conflict is reported rather than overwritten. That window does not exist in the implementation: a repo-wide search found no window constant, no window comparison, and no reporting of in-window conflicts anywhere in the sync code. If a window is wanted, it is a code change, not a documentation change. The decision (D-C7) is a doc fix, marked for revisit when the Issues work is addressed: if that work adds a window, the standard and the overview change with it.
 
-A second disagreement in the same area: the configuration guide says the conflict strategy options are "last_write_wins (only option currently)", while the config template lists `last_write_wins`, `github_wins`, `task_wins`, and `manual` (manual marked future). One of the two is stale; the template is the code-adjacent source, so the guide is the likelier stale one.
+The sync engine supports last-write-wins. Unsupported strategies are rejected rather than silently treated as last-write-wins. This resolves the earlier disagreement between the guide and configuration template. There is no field-by-field merge: independent edits can be lost when one whole direction wins.
+
+### Partial failures and state
+
+Sync reports failed required writes and keeps the last successful comparison baseline when an operation fails. It uses stable comment identities to reduce duplicate effects on retry, and serializes changes to the shared profile state file. A remote write can still succeed before a later step fails: the baseline is not a transaction or a durable per-effect review queue. Changing the configured body or label mappings requires an explicit rebaseline before sync continues.
+
+The updated paths have focused automated coverage. A prior disposable-repository live run passed, but the later hardening and a configured Bugwarrior provider import still need live verification.
 
 ### Annotations and comments
 
@@ -80,7 +86,7 @@ Per-UDA permissions let individual fields stay out of sync: `ww profile uda perm
 
 ### Authentication
 
-Sync uses the GitHub CLI (`gh`) for authentication — no token is stored by Workwarrior itself. The bugwarrior config references the token through the oracle pattern, never written to disk.
+GitHub sync uses the GitHub CLI (`gh`) for authentication. Bugwarrior can reference its token through the oracle pattern; a token entered directly is stored in the private profile configuration instead.
 {: #oracle-token data-kind="definition" data-name="Oracle token" data-from="link"}
 
 ```
@@ -105,8 +111,3 @@ Deletion of a linked issue logs a warning and skips; the operator cleans up with
 {: #is-sync-on-modification-still-a-future-feature data-state="open" data-from="engine"}
 
 The configuration guide marks auto-sync on task modification as a "(future feature)". Whether it is still future in the v0.2 code was not checked in this work. Either the guide is stale and sync-on-modification exists, or the feature is still missing and the guide is the only record of the intent.
-
-#### Which source is right about conflict strategy options?
-{: #which-source-is-right-about-conflict-strategy-options data-state="open" data-from="conflict-resolution"}
-
-The configuration guide says `last_write_wins` is the only option; the config template lists four. The overview leans toward the guide being stale, because the template sits next to the code. A lean is not a verification: the resolver itself should be read to settle which strategies it implements.
